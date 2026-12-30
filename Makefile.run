@@ -26,7 +26,8 @@ endif
 
 DIFF = diff
 SPECDIFF_FILE =  $(SPEC)/bin/specdiff
-SPECDIFF = cd $(dir $(SPECDIFF_FILE)) && ./specdiff -m -l 10 $(1) $(abspath $(2)) $(abspath $(3))
+# Callers pass (options, actual, reference); specdiff bases relative tolerance on the first file.
+SPECDIFF = cd $(dir $(SPECDIFF_FILE)) && ./specdiff -m -l 10 $(1) $(abspath $(3)) $(abspath $(2))
 
 .PHONY: copy_run_data
 copy_run_data:

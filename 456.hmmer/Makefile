@@ -26,6 +26,6 @@ train-cmp:
 ref-cmp:
 	@total=0; success=0; failed=0; \
 	$(call check_single_result, $(call SPECDIFF, --abstol 1e-05  --reltol 0.002 --skiptol 10, $(RUN_DIR)/nph3.out, data/ref/output/nph3.out), nph3.out) \
-	$(call check_single_result, $(call SPECDIFF, --abstol 1e-05  --reltol 0.002 --skiptol 10, $(RUN_DIR)/retro.out, data/ref/output/retro.out) retro.out) \
+	$(call check_single_result, $(call SPECDIFF, --abstol 1e-05  --reltol 0.002 --skiptol 10, $(RUN_DIR)/retro.out, data/ref/output/retro.out), retro.out) \
 	$(call check_all_result)
 include Makefile.deps

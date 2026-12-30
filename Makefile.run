@@ -27,11 +27,11 @@ endif
 DIFF = diff
 SPECDIFF_FILE =  $(SPEC)/bin/specdiff
 # Callers pass (options, actual, reference); specdiff bases relative tolerance on the first file.
-SPECDIFF = cd $(dir $(SPECDIFF_FILE)) && ./specdiff -m -l 10 $(1) $(abspath $(3)) $(abspath $(2))
+SPECDIFF = (cd $(dir $(SPECDIFF_FILE)) && ./specdiff -m -l 10 $(1) $(abspath $(3)) $(abspath $(2)))
 
 .PHONY: copy_run_data
 copy_run_data:
-	-@rm -rf $(RUN_DIR)
+	@rm -rf $(RUN_DIR)
 	@mkdir -p $(RUN_DIR)
 	@if [ -d $(SOURCE_ALL_INPUT) ]; then \
 		cp -r $(SOURCE_ALL_INPUT)/* $(RUN_DIR)/ ; \
@@ -41,7 +41,7 @@ copy_run_data:
 		fi
 	@if [ -d $(SOURCE_EXTRA_INPUT) ]; then \
 		echo "Prepare extra data..." >> $(TIME_LOG); \
-		sh $(SOURCE_EXTRA_INPUT)/$(SIZE).sh $(RUN_DIR); \
+		sh -e "$(SOURCE_EXTRA_INPUT)/$(SIZE).sh" "$(RUN_DIR)"; \
 		fi
 
 .PHONY: prepare_data
@@ -55,7 +55,7 @@ run: prepare_data
 	cd $(RUN_DIR) && \
 		export TIME="%U user %S system %E elapsed %P CPU (%X text + %D data %M max)k\n%I inputs + %O outputs (%F major + %R minor)pagefaults %W swaps\n%e # elapsed in second"  && \
     APP='/usr/bin/time -a -o $(TIME_LOG) $(LOADER) $(CURDIR)/build$(TAG)/$(WORKLOAD_NAME)' \
-		$(PROFILER) sh $(RUN_SH) && \
+		$(PROFILER) sh -e "$(RUN_SH)" && \
 		cd $(CURDIR)
 
 .PHONY: run_result_backup

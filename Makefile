@@ -141,34 +141,44 @@ apply-elf-int: $(foreach t,$(SPECINT),apply_$t)
 apply-elf-fp: $(foreach t,$(SPECFP),apply_$t)
 apply-elf-all: apply-elf-fp apply-elf-int
 
+# run_batch(benchmarks, size, report groups)
+# Finish independent runs before reporting, preserving failures from either step.
+define run_batch
+status=0; \
+$(if $(strip $(1)),$(MAKE) -k $(foreach t,$(1),runeach-$(t)-$(2)) || status=1;) \
+$(if $(filter 1,$(REPORT)),$(MAKE) -k $(foreach g,$(3),report-$(g)-$(2)) || status=1;) \
+exit $$status
+endef
+
+# validate_batch(benchmarks, size)
+define validate_batch
+status=0; \
+for t in $(1); do \
+	$(MAKE) -s -C "$$t" $(2)-cmp || status=1; \
+done; \
+exit $$status
+endef
+
 # prototype: cmd_template(size)
 define cmd_template
-run-int-$(1): $(foreach t,$(SPECINT),runeach-$t-$(1))
-ifeq ($(REPORT),1)
-	@echo "\n\n\n"
-	$(MAKE) report-int-$(1)
-endif
+.PHONY: run-int-$(1) run-fp-$(1) run-all-$(1)
+run-int-$(1):
+	+@$$(call run_batch,$$(SPECINT),$(1),int)
 
+run-fp-$(1):
+	+@$$(call run_batch,$$(SPECFP),$(1),fp)
+
+run-all-$(1):
+	+@$$(call run_batch,$$(SPECINT) $$(SPECFP),$(1),int fp)
+
+.PHONY: validate-int-$(1) validate-fp-$(1)
 validate-int-$(1):
-	for t in $$(SPECINT); do $(MAKE) -s -C $$$$t $(1)-cmp; done
-
-backup_int_$(1): $(foreach t,$(SPECINT),backup-$t-$(1))
-
-run-fp-$(1): $(foreach t,$(SPECFP),runeach-$t-$(1))
-ifeq ($(REPORT),1)
-	@echo "\n\n\n"
-	$(MAKE) report-fp-$(1)
-endif
-
-run-all-$(1): $(foreach t,$(SPECINT) $(SPECFP),runeach-$t-$(1))
-ifeq ($(REPORT),1)
-	@echo "\n\n\n"
-	$(MAKE) report-int-$(1)
-	$(MAKE) report-fp-$(1)
-endif
+	+@$$(call validate_batch,$$(SPECINT),$(1))
 
 validate-fp-$(1):
-	for t in $$(SPECFP); do $(MAKE) -s -C $$$$t $(1)-cmp; done
+	+@$$(call validate_batch,$$(SPECFP),$(1))
+
+backup_int_$(1): $(foreach t,$(SPECINT),backup-$t-$(1))
 
 backup_fp_$(1): $(foreach t,$(SPECFP),backup-$t-$(1))
 
@@ -176,9 +186,10 @@ backup_all_$(1): $(foreach t,$(SPECINT) $(SPECFP),backup-$t-$(1))
 
 runeach-%-$(1):
 	@echo "Running $$* [$(1)]..."
-	@-$(MAKE) -s -C $$* run TYPE=$(1) > $$*/build/run-$(1).log 2>&1
+	@mkdir -p $$*/build
+	@$$(MAKE) -s -C $$* run TYPE=$(1) > $$*/build/run-$(1).log 2>&1
 ifeq ($(VALIDATE),1)
-	@-$(MAKE) -s -C $$* $(1)-cmp
+	@$$(MAKE) -s -C $$* $(1)-cmp
 endif
 
 backup-%-$(1):
